@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kurir Karanganyar Simulator - Motor Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            background-color: #1a2a1a;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            background-color: #2d5a27; /* Rumput gelap */
+        }
+        .ui-panel {
+            pointer-events: none;
+        }
+        .interactive {
+            pointer-events: auto;
+        }
+        #joystick-container {
+            width: 120px;
+            height: 120px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            position: relative;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+        #joystick-knob {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 35px;
+            left: 35px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center h-screen overflow-hidden">
+
+    <div id="game-ui" class="absolute inset-0 z-10 flex flex-col justify-between p-4 ui-panel">
+        <!-- Header Info -->
+        <div class="flex justify-between items-start">
+            <div class="flex gap-2">
+                <div class="bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-xl border-l-8 border-orange-500">
+                    <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Pendapatan</p>
+                    <p class="text-xl font-black text-green-700">Rp <span id="money">0</span></p>
+                </div>
+                <div class="bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-xl border-l-8 border-blue-500">
+                    <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Kecepatan</p>
+                    <p class="text-xl font-black text-blue-700"><span id="speed-val">0</span> km/h</p>
+                </div>
+            </div>
+            
+            <div id="mission-box" class="bg-blue-600 p-4 rounded-2xl shadow-xl border-b-4 border-blue-800 text-white max-w-xs transition-all duration-500">
+                <p class="text-[10px] font-bold opacity-80 uppercase">Target Pengiriman:</p>
+                <p id="mission-text" class="text-sm font-bold">Menunggu Orderan...</p>
+                <div id="dist-ui" class="text-[10px] mt-1 opacity-70">Jarak: - m</div>
+            </div>
+        </div>
+
+        <!-- Mobile Controls -->
+        <div class="flex justify-between items-end pb-4">
+            <div id="joystick-zone" class="interactive opacity-60 hover:opacity-100 transition-opacity">
+                <div id="joystick-container">
+                    <div id="joystick-knob"></div>
+                </div>
+            </div>
+            <div class="text-right flex flex-col items-end gap-2">
+                <div class="bg-black/60 backdrop-blur-sm text-white p-3 rounded-xl text-[10px] mb-2 border border-white/20">
+                    <b>WASD / Panah</b> - Berkendara<br>
+                    <b>Ikuti Aspal</b> untuk lebih cepat!
+                </div>
+                <button onclick="location.reload()" class="interactive bg-white p-4 rounded-full shadow-lg active:scale-90 transition-transform">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e67e22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Menu Awal -->
+    <div id="start-screen" class="absolute inset-0 z-20 flex items-center justify-center bg-green-900/80 backdrop-blur-md p-4">
+        <div class="bg-white rounded-[2.5rem] p-10 max-w-sm w-full text-center shadow-2xl border-4 border-orange-400">
+            <div class="relative inline-block mb-6">
+                <span class="text-7xl">🏍️</span>
+                <span class="absolute -top-2 -right-4 bg-orange-500 text-white text-xs px-2 py-1 rounded-full font-bold">Pro</span>
+            </div>
+            <h1 class="text-4xl font-black text-gray-800 mb-1 leading-none tracking-tight">KURIR JALANAN</h1>
+            <p class="text-green-600 font-bold mb-6 tracking-wide italic">Kabupaten Karanganyar</p>
+            
+            <div class="space-y-3 mb-8">
+                <div class="flex items-center gap-3 text-left text-gray-600 bg-gray-50 p-3 rounded-xl">
+                    <span class="text-xl">🛣️</span>
+                    <p class="text-xs">Ikuti jalan aspal menuju titik antar agar tidak tersesat.</p>
+                </div>
+                <div class="flex items-center gap-3 text-left text-gray-600 bg-gray-50 p-3 rounded-xl">
+                    <span class="text-xl">📦</span>
+                    <p class="text-xs">Ambil paket di toko (Oranye) dan antar ke rumah (Putih).</p>
+                </div>
+            </div>
+
+            <button id="start-btn" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-black py-5 rounded-2xl shadow-[0_8px_0_rgb(194,90,0)] transition-all active:translate-y-1 active:shadow-none">
+                GAS SEKARANG!
+            </button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const moneyEl = document.getElementById('money');
+        const speedEl = document.getElementById('speed-val');
+        const missionText = document.getElementById('mission-text');
+        const distUi = document.getElementById('dist-ui');
+        
+        let width, height;
+        let money = 0;
+        let isStarted = false;
+
+        // --- WORLD DATA ---
+        // Definisi Jalan (X, Y, Width, Height)
+        const roads = [
+            // Jalan Utama (Horizontal)
+            { x: 0, y: 1000, w: 4000, h: 120 }, // Jl. Lawu
+            { x: 0, y: 400, w: 4000, h: 80 },  // Ring Road Utara
+            { x: 0, y: 1600, w: 4000, h: 80 }, // Jalur Selatan
+            
+            // Jalan Penghubung (Vertical)
+            { x: 400, y: 0, w: 100, h: 2000 },  // Jl. Palur
+            { x: 1000, y: 0, w: 120, h: 2000 }, // Jl. Utama Kota
+            { x: 2000, y: 0, w: 100, h: 2000 }, // Arah Tawangmangu
+            { x: 3000, y: 0, w: 80, h: 2000 }
+        ];
+
+        const locations = [
+            { name: "Alun-alun Karanganyar", x: 1060, y: 1060, color: "#e74c3c", type: "center" },
+            { name: "Sate Lawu", x: 2050, y: 1060, color: "#f39c12", type: "shop" },
+            { name: "Palur Plaza", x: 450, y: 1640, color: "#3498db", type: "shop" },
+            { name: "Masjid Agung Karanganyar", x: 1060, y: 850, color: "#f1c40f", type: "landmark" },
+            { name: "Sondokoro Tasikmadu", x: 1500, y: 440, color: "#9b59b6", type: "shop" },
+            { name: "Kantor Bupati", x: 900, y: 1060, color: "#7f8c8d", type: "landmark" },
+            { name: "Rumah Papahan", x: 450, y: 1060, color: "#ffffff", type: "customer" },
+            { name: "Kebakkramat Resident", x: 450, y: 440, color: "#ffffff", type: "customer" },
+            { name: "Perumahan Jaten", x: 1060, y: 1640, color: "#ffffff", type: "customer" },
+            { name: "Pasar Tawangmangu", x: 3040, y: 1060, color: "#f39c12", type: "shop" }
+        ];
+
+        // Dekorasi (Pohon/Bangunan)
+        const decorations = [];
+        for(let i=0; i<150; i++) {
+            decorations.push({
+                x: Math.random() * 4000,
+                y: Math.random() * 2000,
+                size: 20 + Math.random() * 40,
+                type: Math.random() > 0.5 ? 'tree' : 'building'
+            });
+        }
+
+        const player = {
+            worldX: 1060,
+            worldY: 1200,
+            angle: 0,
+            speed: 0,
+            maxSpeed: 7,
+            accel: 0.15,
+            friction: 0.96,
+            rotationSpeed: 0.07,
+            width: 25,
+            height: 45
+        };
+
+        const camera = { x: 0, y: 0 };
+        const mission = { active: false, type: 'PICKUP', target: null, reward: 0 };
+        const keys = {};
+
+        // --- INPUT HANDLING ---
+        window.addEventListener('keydown', e => keys[e.code] = true);
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        const joystick = { active: false, startX: 0, startY: 0, vectorX: 0, vectorY: 0 };
+        const knob = document.getElementById('joystick-knob');
+        const joyZone = document.getElementById('joystick-zone');
+
+        joyZone.addEventListener('touchstart', e => {
+            joystick.active = true;
+            const rect = document.getElementById('joystick-container').getBoundingClientRect();
+            joystick.startX = rect.left + rect.width / 2;
+            joystick.startY = rect.top + rect.height / 2;
+            e.preventDefault();
+        });
+
+        window.addEventListener('touchmove', e => {
+            if (!joystick.active) return;
+            const touch = e.touches[0];
+            const dx = touch.clientX - joystick.startX;
+            const dy = touch.clientY - joystick.startY;
+            const dist = Math.min(Math.sqrt(dx*dx + dy*dy), 45);
+            const angle = Math.atan2(dy, dx);
+            
+            joystick.vectorX = (Math.cos(angle) * dist) / 45;
+            joystick.vectorY = (Math.sin(angle) * dist) / 45;
+            knob.style.transform = `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px)`;
+            e.preventDefault();
+        }, { passive: false });
+
+        window.addEventListener('touchend', () => {
+            joystick.active = false;
+            joystick.vectorX = 0;
+            joystick.vectorY = 0;
+            knob.style.transform = `translate(0, 0)`;
+        });
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        function getDistance(x1, y1, x2, y2) {
+            return Math.sqrt((x2-x1)**2 + (y2-y1)**2);
+        }
+
+        function createNewMission() {
+            const shops = locations.filter(l => l.type === 'shop');
+            const targetShop = shops[Math.floor(Math.random() * shops.length)];
+            
+            mission.active = true;
+            mission.type = 'PICKUP';
+            mission.target = targetShop;
+            mission.reward = 12000 + Math.floor(Math.random() * 8000);
+            
+            missionText.innerText = `Ambil di ${targetShop.name}`;
+            document.getElementById('mission-box').className = "bg-orange-600 p-4 rounded-2xl shadow-xl border-b-4 border-orange-800 text-white max-w-xs animate-bounce";
+        }
+
+        function completePickup() {
+            const customers = locations.filter(l => l.type === 'customer');
+            const targetCustomer = customers[Math.floor(Math.random() * customers.length)];
+            
+            mission.type = 'DELIVER';
+            mission.target = targetCustomer;
+            
+            missionText.innerText = `Antar ke ${targetCustomer.name}`;
+            document.getElementById('mission-box').className = "bg-green-600 p-4 rounded-2xl shadow-xl border-b-4 border-green-800 text-white max-w-xs animate-pulse";
+        }
+
+        function update() {
+            if (!isStarted) return;
+
+            // Movement Logic
+            if (keys['ArrowUp'] || keys['KeyW']) player.speed += player.accel;
+            if (keys['ArrowDown'] || keys['KeyS']) player.speed -= player.accel;
+            if (keys['ArrowLeft'] || keys['KeyA']) player.angle -= player.rotationSpeed;
+            if (keys['ArrowRight'] || keys['KeyD']) player.angle += player.rotationSpeed;
+
+            if (joystick.active) {
+                // Maju jika joystick ditarik menjauh dari tengah
+                const pull = Math.sqrt(joystick.vectorX**2 + joystick.vectorY**2);
+                player.speed += pull * player.accel;
+                player.angle += joystick.vectorX * player.rotationSpeed;
+            }
+
+            player.speed *= player.friction;
+            if (Math.abs(player.speed) < 0.01) player.speed = 0;
+
+            player.worldX += Math.sin(player.angle) * player.speed;
+            player.worldY -= Math.cos(player.angle) * player.speed;
+
+            // Camera follow
+            camera.x += (player.worldX - width / 2 - camera.x) * 0.1;
+            camera.y += (player.worldY - height / 2 - camera.y) * 0.1;
+
+            // Update UI
+            speedEl.innerText = Math.abs(Math.round(player.speed * 15));
+
+            // Mission check
+            if (!mission.active) {
+                createNewMission();
+            } else {
+                const dist = getDistance(player.worldX, player.worldY, mission.target.x, mission.target.y);
+                distUi.innerText = `Jarak: ${Math.round(dist)} m`;
+                
+                if (dist < 70) {
+                    if (mission.type === 'PICKUP') {
+                        completePickup();
+                    } else {
+                        money += mission.reward;
+                        moneyEl.innerText = money.toLocaleString('id-ID');
+                        mission.active = false;
+                        missionText.innerText = "Selesai! Mencari order...";
+                    }
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw Background (Grass)
+            ctx.fillStyle = "#2d5a27";
+            ctx.fillRect(0, 0, width, height);
+
+            // 1. Draw Roads
+            roads.forEach(r => {
+                const sx = r.x - camera.x;
+                const sy = r.y - camera.y;
+                
+                // Asphalt
+                ctx.fillStyle = "#34495e";
+                ctx.fillRect(sx, sy, r.w, r.h);
+                
+                // Road Borders
+                ctx.strokeStyle = "#2c3e50";
+                ctx.lineWidth = 4;
+                ctx.strokeRect(sx, sy, r.w, r.h);
+
+                // Lane Markings
+                ctx.setLineDash([20, 20]);
+                ctx.strokeStyle = "rgba(255,255,255,0.3)";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                if (r.w > r.h) { // Horizontal
+                    ctx.moveTo(sx, sy + r.h/2);
+                    ctx.lineTo(sx + r.w, sy + r.h/2);
+                } else { // Vertical
+                    ctx.moveTo(sx + r.w/2, sy);
+                    ctx.lineTo(sx + r.w/2, sy + r.h);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+            });
+
+            // 2. Draw Decorations
+            decorations.forEach(d => {
+                const sx = d.x - camera.x;
+                const sy = d.y - camera.y;
+                if (sx < -100 || sx > width + 100 || sy < -100 || sy > height + 100) return;
+
+                if (d.type === 'tree') {
+                    ctx.fillStyle = "#1b3d17";
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, d.size/2, 0, Math.PI*2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = "#5d6d7e";
+                    ctx.fillRect(sx, sy, d.size, d.size);
+                    ctx.strokeStyle = "#2c3e50";
+                    ctx.strokeRect(sx, sy, d.size, d.size);
+                }
+            });
+
+            // 3. Draw Locations
+            locations.forEach(loc => {
+                const sx = loc.x - camera.x;
+                const sy = loc.y - camera.y;
+                if (sx < -200 || sx > width + 200 || sy < -200 || sy > height + 200) return;
+
+                // Ground Marker
+                ctx.fillStyle = loc.color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = "rgba(0,0,0,0.3)";
+                ctx.beginPath();
+                ctx.roundRect(sx - 40, sy - 40, 80, 80, 15);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                // Icon for Current Target
+                if (mission.active && mission.target === loc) {
+                    const bounce = Math.sin(Date.now()/150) * 10;
+                    ctx.fillStyle = "white";
+                    ctx.beginPath();
+                    ctx.moveTo(sx, sy - 60 + bounce);
+                    ctx.lineTo(sx - 15, sy - 90 + bounce);
+                    ctx.lineTo(sx + 15, sy - 90 + bounce);
+                    ctx.fill();
+                    
+                    ctx.font = "bold 20px Inter";
+                    ctx.textAlign = "center";
+                    ctx.fillText(mission.type === 'PICKUP' ? "📦" : "📍", sx, sy - 100 + bounce);
+                }
+
+                // Label
+                ctx.fillStyle = "white";
+                ctx.font = "900 12px Inter";
+                ctx.textAlign = "center";
+                ctx.strokeStyle = "black";
+                ctx.lineWidth = 3;
+                ctx.strokeText(loc.name.toUpperCase(), sx, sy + 65);
+                ctx.fillText(loc.name.toUpperCase(), sx, sy + 65);
+            });
+
+            // 4. Draw Player (Motorcycle)
+            ctx.save();
+            ctx.translate(player.worldX - camera.x, player.worldY - camera.y);
+            ctx.rotate(player.angle);
+            
+            // Shadows
+            ctx.fillStyle = "rgba(0,0,0,0.3)";
+            ctx.fillRect(-10, -20, 20, 45);
+
+            // Motor Chassis
+            ctx.fillStyle = "#e67e22";
+            ctx.beginPath();
+            ctx.roundRect(-8, -22, 16, 44, 4);
+            ctx.fill();
+            
+            // Seat
+            ctx.fillStyle = "#2c3e50";
+            ctx.fillRect(-6, -5, 12, 15);
+
+            // Handlebars
+            ctx.strokeStyle = "#34495e";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-12, -15);
+            ctx.lineTo(12, -15);
+            ctx.stroke();
+
+            // Headlight
+            ctx.fillStyle = "#f1c40f";
+            ctx.beginPath();
+            ctx.arc(0, -20, 4, 0, Math.PI*2);
+            ctx.fill();
+
+            // Courier (Helmet)
+            ctx.fillStyle = "#2ecc71";
+            ctx.beginPath();
+            ctx.arc(0, 0, 9, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = "#2c3e50"; // Visor
+            ctx.fillRect(-6, -7, 12, 4);
+
+            // Delivery Box
+            ctx.fillStyle = "#f39c12";
+            ctx.fillRect(-10, 15, 20, 18);
+            ctx.strokeStyle = "#d35400";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(-10, 15, 20, 18);
+            ctx.fillStyle = "white";
+            ctx.font = "bold 8px Arial";
+            ctx.fillText("KURIR", 0, 28);
+
+            ctx.restore();
+
+            // 5. Navigation Arrow
+            if (mission.active) {
+                const angleToTarget = Math.atan2(mission.target.y - player.worldY, mission.target.x - player.worldX);
+                ctx.save();
+                ctx.translate(width/2, height/2);
+                ctx.rotate(angleToTarget);
+                ctx.fillStyle = mission.type === 'PICKUP' ? "#f39c12" : "#2ecc71";
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = "rgba(0,0,0,0.5)";
+                ctx.beginPath();
+                ctx.moveTo(120, 0);
+                ctx.lineTo(100, -15);
+                ctx.lineTo(100, 15);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        document.getElementById('start-btn').onclick = () => {
+            document.getElementById('start-screen').classList.add('hidden');
+            isStarted = true;
+            gameLoop();
+        };
+
+        console.log("Ready to deliver in Karanganyar!");
+    </script>
+</body>
+</html>
